@@ -1,0 +1,34 @@
+- name: "Readers see published posts"
+  description: "любой пользователь с ролью READER видит опубликованные посты"
+  target: "subject.roles=='READER';action=='READ_POST'"
+  condition: "status=='PUBLISHED'"
+
+- name: "Authors read own posts"
+  description: "автор видит свои посты в любом статусе"
+  target: "subject.roles=='WRITER';action=='READ_POST'"
+  condition: "createdBy==${subject.username}"
+
+- name: "Authors update own posts"
+  description: "автор меняет только свои посты"
+  target: "subject.roles=='WRITER';action=='UPDATE_POST'"
+  condition: "createdBy==${subject.username}"
+
+- name: "Category admins read drafts of the requested category"
+  description: "админ категории видит черновики категории, указанной в query-параметре category, только если администрирует её"
+  target: "subject.roles=='ADMIN';action=='READ_DRAFT'"
+  condition: "status=='DRAFT';category.code==${param.category};category.admins.username==${subject.username}"
+
+- name: "Category admins read posts of their categories"
+  description: "админ категории видит посты своих категорий в любом статусе"
+  target: "subject.roles=='ADMIN';action=='READ_POST'"
+  condition: "category.admins.username==${subject.username}"
+
+- name: "Authors create drafts only"
+  description: "автор создаёт пост только в статусе DRAFT; тело запроса проверяется по полю status"
+  target: "subject.roles=='WRITER';action=='CREATE_POST'"
+  condition: "status=='DRAFT'"
+
+- name: "Category admins publish drafts"
+  description: "админ категории переводит пост из DRAFT в PUBLISHED своих категорий"
+  target: "subject.roles=='ADMIN';action=='PUBLISH_POST'"
+  condition: "status=='DRAFT';category.admins.username==${subject.username}"

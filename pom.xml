@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.2.0</version>
+        <relativePath/> <!-- lookup parent from repository -->
+    </parent>
+    <groupId>ru.seko0716</groupId>
+    <artifactId>abac-spring-boot-starter</artifactId>
+    <version>1.0.0</version>
+    <name>abac-spring-boot-starter</name>
+    <description>abac-spring-boot-starter</description>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>core-abac-spring-boot</module>
+        <module>rsql-abac-spring-boot-starter</module>
+    </modules>
+</project>

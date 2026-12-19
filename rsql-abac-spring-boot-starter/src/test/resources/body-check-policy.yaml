@@ -1,0 +1,3 @@
+- name: "Writers create drafts only"
+  target: "subject.roles=='WRITER';action=='CREATE_DRAFT'"
+  condition: "status=='DRAFT'"

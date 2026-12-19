@@ -1,0 +1,3 @@
+- name: classpath rule
+  description: loaded from classpath
+  condition: "id==1"

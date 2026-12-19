@@ -1,0 +1,3 @@
+- name: "Admins read drafts of the requested category"
+  target: "subject.roles=='ADMIN';action=='READ_DRAFT'"
+  condition: "status=='DRAFT';category==${param.category}"

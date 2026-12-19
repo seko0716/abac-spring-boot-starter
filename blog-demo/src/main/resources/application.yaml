@@ -1,0 +1,60 @@
+spring:
+  application:
+    name: blog-demo
+  datasource:
+    url: "jdbc:h2:mem:blog;DB_CLOSE_DELAY=-1;MODE=PostgreSQL"
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+  security:
+    abac:
+      public-endpoints:
+        - "/api/v1/sign-in"
+        - "/swagger-ui/**"
+        - "/swagger-ui.html"
+        - "/v3/api-docs/**"
+        - "/error"
+      access-control:
+        - method: "GET"
+          endpoint: "/api/v1/posts"
+          roles: "READER,WRITER,ADMIN"
+          action: "READ_POST"
+        - method: "GET"
+          endpoint: "/api/v1/posts/{id}"
+          roles: "READER,WRITER,ADMIN"
+          action: "READ_POST"
+          resource-type: Post
+        - method: "GET"
+          endpoint: "/api/v1/drafts"
+          roles: "ADMIN"
+          action: "READ_DRAFT"
+        - method: "POST"
+          endpoint: "/api/v1/posts"
+          roles: "WRITER"
+          action: "CREATE_POST"
+          resource-type: Post
+        - method: "PUT"
+          endpoint: "/api/v1/posts/{id}"
+          roles: "WRITER,ADMIN"
+          action: "UPDATE_POST"
+          resource-type: Post
+        - method: "POST"
+          endpoint: "/api/v1/posts/search"
+          roles: "READER,WRITER,ADMIN"
+          action: "READ_POST"
+          collection: true
+        - method: "POST"
+          endpoint: "/api/v1/posts/{id}/publish"
+          roles: "ADMIN"
+          action: "PUBLISH_POST"
+          resource-type: Post
+      policy-provider:
+        file:
+          path: "classpath:policy.yaml"
+
+# DEMO ONLY: the signing key is public. Override it with JWT_SIGN_KEY in any real environment.
+jwt:
+  sign-key: ${JWT_SIGN_KEY:ZGVtby1vbmx5LXNpZ24ta2V5LWRvLW5vdC11c2UtaW4tcHJvZHVjdGlvbi0wMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZg==}
