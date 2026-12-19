@@ -1,69 +1,71 @@
 # blog-demo
 
-Демо-сервис блога, который показывает все возможности `rsql-abac-spring-boot-starter`:
+🇬🇧 **English** · 🇷🇺 [Русский](README.ru.md)
 
-- политики доступа записаны на RSQL и работают **и в памяти** (проверка одного поста), **и в БД** (фильтрация списков);
-- правила доступа к API заданы в `spring.security.abac.access-control` без SpEL;
-- плейсхолдер `${subject.username}` в политиках;
-- фильтрация списков через `JpaAbacRepositoryImpl` вместе с RSQL-фильтром пользователя.
+A demo blog service that shows all the features of `rsql-abac-spring-boot-starter`:
 
-## Содержание
+- access policies are written in RSQL and work **both in memory** (checking one post) **and in the database** (filtering lists);
+- API access rules are set in `spring.security.abac.access-control`, without SpEL;
+- the `${subject.username}` placeholder in policies;
+- list filtering through `JpaAbacRepositoryImpl` together with the user's RSQL filter.
 
-1. [Предметная область](#1-предметная-область)
-2. [Роли и статусы](#2-роли-и-статусы)
-3. [Правила доступа](#3-правила-доступа)
+## Contents
+
+1. [Domain](#1-domain)
+2. [Roles and statuses](#2-roles-and-statuses)
+3. [Access rules](#3-access-rules)
 4. [API](#4-api)
-5. [Запуск](#5-запуск)
-6. [Тесты](#6-тесты)
-7. [Структура проекта](#7-структура-проекта)
+5. [Running](#5-running)
+6. [Tests](#6-tests)
+7. [Project structure](#7-project-structure)
 
-## 1. Предметная область
+## 1. Domain
 
-- **Пользователь** (`AppUser`) — имя. Пользователь может быть автором постов и администратором категорий.
-- **Категория** (`Category`) — код и название. У категории есть **администраторы** (набор пользователей). Администраторы категории модерируют её посты.
-- **Пост** (`Post`) — заголовок, содержимое, статус, категория и автор. Автор проставляется автоматически (аудит `@CreatedBy`) и не меняется.
+- **User** (`AppUser`) — a name. A user can be an author of posts and an administrator of categories.
+- **Category** (`Category`) — a code and a name. A category has **administrators** (a set of users). Category administrators moderate its posts.
+- **Post** (`Post`) — a title, content, status, category and author. The author is set automatically (auditing, `@CreatedBy`) and never changes.
 
-Правила блога:
+The blog rules:
 
-- читать посты может **любой** пользователь, но черновик видит только автор и администраторы категории поста;
-- автор создаёт пост **в статусе черновика** (`DRAFT`);
-- автор редактирует **только свои** посты;
-- администратор категории переводит пост **из черновика** в `PUBLISHED`, и только посты **своих** категорий;
-- опубликованный пост повторно публиковать нельзя.
+- **any** user can read posts, but a draft is visible only to its author and to the administrators of the post's category;
+- an author creates a post **in draft status** (`DRAFT`);
+- an author edits **only their own** posts;
+- a category administrator moves a post **from draft** to `PUBLISHED`, and only for posts of **their own** categories;
+- a published post cannot be published again.
 
-## 2. Роли и статусы
+## 2. Roles and statuses
 
-Роли передаются в токене (поле `roles`). Политики сравнивают их через `subject.roles`.
+Roles are carried in the token (the `roles` field). Policies compare them through `subject.roles`.
 
-| Роль | Кто | Что может |
+| Role | Who | What they can do |
 |---|---|---|
-| `READER` | читатель | видит опубликованные посты |
-| `WRITER` | автор | создаёт черновики, видит и редактирует свои посты в любом статусе |
-| `ADMIN` | администратор категории | видит посты своих категорий, публикует черновики своих категорий |
+| `READER` | reader | sees published posts |
+| `WRITER` | author | creates drafts, sees and edits their own posts in any status |
+| `ADMIN` | category administrator | sees posts of their categories, publishes drafts of their categories |
 
-Один пользователь может иметь несколько ролей. Роль `ADMIN` сама по себе не даёт прав на категории: доступ к категории определяется её списком администраторов.
+One user can have several roles. The `ADMIN` role alone grants no rights over categories: access to a category is defined by its list of administrators.
 
-Статусы поста: `DRAFT` (черновик, по умолчанию при создании) и `PUBLISHED` (опубликован).
+Post statuses: `DRAFT` (a draft, the default on creation) and `PUBLISHED` (published).
 
-## 3. Правила доступа
+## 3. Access rules
 
-Доступ решается в два уровня.
+Access is decided on two levels.
 
-**Уровень 1 — `access-control`** (`application.yaml`): кто вообще может вызвать эндпоинт, и по какой операции (`action`) проверять политики.
+**Level 1 — `access-control`** (`application.yaml`): who may call an endpoint at all, and under which operation (`action`) the policies are checked.
 
-| Метод и путь | Роли | `action` | `resource-type` |
+| Method and path | Roles | `action` | `resource-type` |
 |---|---|---|---|
-| `GET /api/v1/posts` | READER, WRITER, ADMIN | `READ_POST` | — (список) |
+| `GET /api/v1/posts` | READER, WRITER, ADMIN | `READ_POST` | — (list) |
 | `GET /api/v1/posts/{id}` | READER, WRITER, ADMIN | `READ_POST` | `Post` |
-| `POST /api/v1/posts` | WRITER | `CREATE_POST` | `Post` (проверка тела: `status`) |
-| `POST /api/v1/posts/search` | READER, WRITER, ADMIN | `READ_POST` | — (список, `collection: true`) |
-| `GET /api/v1/drafts?category=…` | ADMIN | `READ_DRAFT` | — (список, параметр `category`) |
+| `POST /api/v1/posts` | WRITER | `CREATE_POST` | `Post` (body check: `status`) |
+| `POST /api/v1/posts/search` | READER, WRITER, ADMIN | `READ_POST` | — (list, `collection: true`) |
+| `GET /api/v1/drafts?category=…` | ADMIN | `READ_DRAFT` | — (list, parameter `category`) |
 | `PUT /api/v1/posts/{id}` | WRITER, ADMIN | `UPDATE_POST` | `Post` |
 | `POST /api/v1/posts/{id}/publish` | ADMIN | `PUBLISH_POST` | `Post` |
 
-Всё, что не описано в таблице, и все эндпоинты без подходящей роли закрыты (`403`).
+Everything not described in the table, and every endpoint without a suitable role, is closed (`403`).
 
-**Уровень 2 — политики** (`policy.yaml`): что конкретно можно сделать с конкретным постом.
+**Level 2 — policies** (`policy.yaml`): what exactly may be done with a specific post.
 
 ```yaml
 - name: "Readers see published posts"
@@ -87,45 +89,45 @@
   condition: "status=='DRAFT';category.admins.username==${subject.username}"
 ```
 
-Как читается правило: `target` выбирает, какие правила относятся к текущему пользователю и операции; `condition` описывает посты, которые правило разрешает. Доступ даёт хотя бы одно совпавшее правило.
+How to read a rule: `target` selects which rules apply to the current user and operation; `condition` describes the posts the rule allows. Access is granted if at least one matching rule allows it.
 
-### Что происходит при запросе
+### What happens on a request
 
-- **Одиночный пост** (`GET`, `PUT`, `publish` с `{id}`): пост загружается по id из пути через `PostAbacInfoProvider`, и в память передаётся его представление (`status`, `createdBy`, `category.code`, `category.admins`). Проверяется `condition`.
-- **Список** (`GET /api/v1/posts`): пост не загружается. Условия всех подходящих правил добавляются в SQL через **OR**, а пользовательский `filter` — через **AND**. Поэтому автор видит свои черновики и опубликованные посты одним запросом, без выборки всех постов в памяти.
-- **Создание** (`POST /api/v1/posts`): проверяется только роль `WRITER`. Тело запроса не используется для проверки политик, потому что его можно подделать. Статус `DRAFT` и автора задаёт сервис, а не клиент.
+- **Single post** (`GET`, `PUT`, `publish` with `{id}`): the post is loaded by the id from the path through `PostAbacInfoProvider`, and its representation (`status`, `createdBy`, `category.code`, `category.admins`) is passed to the check. The `condition` is evaluated.
+- **List** (`GET /api/v1/posts`): no post is loaded. The conditions of all applicable rules are added to the SQL through **OR**, and the user's `filter` through **AND**. So an author sees their own drafts and published posts in one query, without loading all posts into memory.
+- **Creation** (`POST /api/v1/posts`): only the `WRITER` role is checked in advance; the body is then checked by the policy on `status`. The author is always the current user, and the status is set by the service.
 
-### Ограничения, которые важно знать
+### Limitations to be aware of
 
-- Поле `createdBy` берётся из аудита (текущего пользователя), клиент не может задать его.
-- Опубликованный пост не может быть опубликован повторно: политика `PUBLISH_POST` требует `status=='DRAFT'`, и повторная попытка получает `403`.
-- Если у категории нет администраторов, её черновики видны только их авторам: правило администратора ни с кем не совпадает, а правило автора работает независимо от категории.
+- The `createdBy` field comes from auditing (the current user); the client cannot set it.
+- A published post cannot be published again: the `PUBLISH_POST` policy requires `status=='DRAFT'`, and a repeated attempt gets `403`.
+- If a category has no administrators, its drafts are visible only to their authors: the administrator rule matches nobody, while the author rule works regardless of the category.
 
 ## 4. API
 
-Все запросы, кроме `sign-in`, требуют заголовок `Authorization: Bearer <token>`.
+All requests except `sign-in` require the header `Authorization: Bearer <token>`.
 
-| Метод и путь | Назначение | Успех | Отказ |
+| Method and path | Purpose | Success | Failure |
 |---|---|---|---|
-| `POST /api/v1/sign-in` | получить токен | `200`, строка-токен | — |
-| `POST /api/v1/posts/search` | поиск с RSQL в теле `{filter, sort, page, size}` | `200`, массив постов | `403` без роли |
-| `GET /api/v1/drafts?category=…` | черновики категории, которую администрирует вызывающий | `200`, массив черновиков | `403` без параметра или чужой категории |
-| `POST /api/v1/posts` | создать черновик; тело проверяется по `status` | `200`, пост в `DRAFT` | `403` без роли `WRITER` или тело со `status` не `DRAFT`; `404` неизвестная категория |
-| `GET /api/v1/posts` | список (`filter`, `sort`, `page`, `size`) | `200`, массив постов | `403` без подходящей роли |
-| `GET /api/v1/posts/{id}` | один пост | `200` | `403` если политика не разрешает |
-| `PUT /api/v1/posts/{id}` | изменить свой пост | `200` | `403` чужой пост |
-| `POST /api/v1/posts/{id}/publish` | опубликовать черновик | `200`, `PUBLISHED` | `403` не админ категории или уже опубликован |
+| `POST /api/v1/sign-in` | get a token | `200`, token string | — |
+| `POST /api/v1/posts/search` | search with RSQL in the body `{filter, sort, page, size}` | `200`, array of posts | `403` without a role |
+| `GET /api/v1/drafts?category=…` | drafts of a category the caller administers | `200`, array of drafts | `403` without the parameter or for a foreign category |
+| `POST /api/v1/posts` | create a draft; the body is checked by `status` | `200`, post in `DRAFT` | `403` without the `WRITER` role or a body with `status` other than `DRAFT`; `404` unknown category |
+| `GET /api/v1/posts` | list (`filter`, `sort`, `page`, `size`) | `200`, array of posts | `403` without a suitable role |
+| `GET /api/v1/posts/{id}` | one post | `200` | `403` if the policy does not allow it |
+| `PUT /api/v1/posts/{id}` | change your own post | `200` | `403` someone else's post |
+| `POST /api/v1/posts/{id}/publish` | publish a draft | `200`, `PUBLISHED` | `403` not an administrator of the category, or already published |
 
-Формат поста в ответе: `{"id", "title", "content", "status", "category", "createdBy"}`.
+The post in a response has the form `{"id", "title", "content", "status", "category", "createdBy"}`.
 
-Параметры списка: `filter` — RSQL поверх постов (поля `status`, `category.code`, `createdBy`); `sort` — например `id,desc`; `page` и `size` — постраничность. Имена `categoryCode` и `author` в `filter` тоже работают: они переводятся в `category.code` и `createdBy`.
+List parameters: `filter` — RSQL over posts (fields `status`, `category.code`, `createdBy`); `sort` — for example `id,desc`; `page` and `size` — pagination. The names `categoryCode` and `author` also work in `filter`: they are mapped to `category.code` and `createdBy`.
 
-### Примеры (curl)
+### Examples (curl)
 
 ```bash
 B=http://localhost:8080
 
-# 1. Токены (демо: любой логин с любыми ролями получает токен)
+# 1. Tokens (demo: any login with any roles gets a token)
 W=$(curl -s -X POST $B/api/v1/sign-in -H 'Content-Type: application/json' \
   -d '{"username":"alice","roles":["WRITER"]}')
 R=$(curl -s -X POST $B/api/v1/sign-in -H 'Content-Type: application/json' \
@@ -133,105 +135,104 @@ R=$(curl -s -X POST $B/api/v1/sign-in -H 'Content-Type: application/json' \
 A=$(curl -s -X POST $B/api/v1/sign-in -H 'Content-Type: application/json' \
   -d '{"username":"dana","roles":["ADMIN"]}')
 
-# 2. Автор создаёт черновик в категории news (нужен blog.demo-data.enabled=true)
+# 2. The author creates a draft in category news (needs blog.demo-data.enabled=true)
 curl -s -X POST $B/api/v1/posts -H "Authorization: Bearer $W" -H 'Content-Type: application/json' \
   -d '{"title":"Hello","content":"World","categoryCode":"news"}'
 # -> {"id":1,"title":"Hello","content":"World","status":"DRAFT","category":"news","createdBy":"alice"}
 
-# 3. Читатель не видит черновик
+# 3. The reader does not see the draft
 curl -s -o /dev/null -w '%{http_code}\n' $B/api/v1/posts/1 -H "Authorization: Bearer $R"   # 403
 
-# 4. Администратор категории публикует
+# 4. The category administrator publishes it
 curl -s -X POST $B/api/v1/posts/1/publish -H "Authorization: Bearer $A"                    # 200, PUBLISHED
 
-# 5. Теперь читатель видит пост
+# 5. Now the reader sees the post
 curl -s -o /dev/null -w '%{http_code}\n' $B/api/v1/posts/1 -H "Authorization: Bearer $R"   # 200
 
-# 6. Список с фильтром пользователя (политики добавляются автоматически)
+# 6. A list with the user's filter (policies are added automatically)
 curl -s "$B/api/v1/posts?filter=category.code=='news';status=='PUBLISHED'&sort=id,desc" \
   -H "Authorization: Bearer $R"
 ```
 
-### Новые запросы: тело, поиск и query-параметр
+### New requests: body, search and query parameter
 
 ```bash
-# 7. Создание с проверкой тела: опубликованное тело запрещено политикой
+# 7. Creation with a body check: a published body is denied by the policy
 curl -s -o /dev/null -w '%{http_code}\n' -X POST $B/api/v1/posts -H "Authorization: Bearer $W" \
   -H 'Content-Type: application/json' \
   -d '{"title":"x","content":"y","categoryCode":"news","status":"PUBLISHED"}'   # 403
 
-# 8. Поиск: RSQL из тела идёт в БД вместе с политиками пользователя
+# 8. Search: the RSQL from the body goes to the database together with the user's policies
 curl -s -X POST $B/api/v1/posts/search -H "Authorization: Bearer $A" -H 'Content-Type: application/json' \
   -d '{"filter":"category.code==\"news\";title==\"Hello\"","sort":"id,desc"}'
 
-# 9. Черновики категории из query-параметра: политика проверяет, что админ администрирует категорию
-curl -s "$B/api/v1/drafts?category=news" -H "Authorization: Bearer $A"                      # 200, список
-curl -s -o /dev/null -w '%{http_code}\n' "$B/api/v1/drafts" -H "Authorization: Bearer $A"    # 403, нет параметра
+# 9. Drafts of a category from a query parameter: the policy checks that the admin administers the category
+curl -s "$B/api/v1/drafts?category=news" -H "Authorization: Bearer $A"                      # 200, list
+curl -s -o /dev/null -w '%{http_code}\n' "$B/api/v1/drafts" -H "Authorization: Bearer $A"    # 403, no parameter
 ```
 
-Значения `401` в API не используются: анонимный запрос получает `403`, потому что все маршруты, кроме `sign-in` и публичных, закрыты правилом `denyAll`.
+The status `401` is not used by the API: an anonymous request gets `403`, because every route except `sign-in` and the public ones is closed by the `denyAll` rule.
 
-## 5. Запуск
+## 5. Running
 
-Требования: JDK 17+, Maven 3.9+. Стартер `rsql-abac-spring-boot-starter` и `core-abac-spring-boot` должны быть установлены в локальный репозиторий (см. README стартера, раздел «Установка»).
+Requirements: JDK 17+, Maven 3.9+. The `rsql-abac-spring-boot-starter` and `core-abac-spring-boot` modules must be installed into the local repository (see the starter README, section "Installation").
 
-**С H2 (по умолчанию, без внешней БД):**
+**With H2 (the default, no external database):**
 
 ```bash
 cd blog-demo
 mvn spring-boot:run -Dspring-boot.run.arguments=--blog.demo-data.enabled=true
 ```
 
-`blog.demo-data.enabled=true` создаёт категорию `news` с администратором `dana` для ручной проверки. Без этого флага база пустая.
+`blog.demo-data.enabled=true` creates the category `news` with the administrator `dana` for manual checks. Without this flag the database is empty.
 
-**С PostgreSQL:**
+**With PostgreSQL:**
 
 ```bash
-docker compose up -d                       # PostgreSQL 16 на порту 25433
+docker compose up -d                       # PostgreSQL 16 on port 25433
 mvn spring-boot:run -Dspring-boot.run.profiles=postgres
 ```
 
-Профиль `postgres` задаёт `spring.datasource` (файл `application-postgres.yaml`). Схему создаёт Hibernate (`ddl-auto: create-drop`) — для демо это приемлемо, в боевом окружении используйте миграции.
+The `postgres` profile sets `spring.datasource` (file `application-postgres.yaml`). Hibernate creates the schema (`ddl-auto: create-drop`) — acceptable for a demo; use migrations in a real environment.
 
-**Ключ подписи JWT.** В `application.yaml` стоит демонстрационный ключ, он открыт в репозитории. Задайте свой через переменную окружения `JWT_SIGN_KEY` (base64, не короче 64 байт для HS512).
+**JWT signing key.** `application.yaml` contains a demonstration key, which is public in this repository. Set your own through the `JWT_SIGN_KEY` environment variable (base64, at least 64 bytes for HS512).
 
-Приложение слушает порт `8080`. Документация API доступна без токена: Swagger UI — `http://localhost:8080/swagger-ui/index.html`, спецификация OpenAPI — `http://localhost:8080/v3/api-docs` (пути открыты через `public-endpoints`).
+The application listens on port `8080`. The API documentation is available without a token: Swagger UI at `http://localhost:8080/swagger-ui/index.html`, the OpenAPI specification at `http://localhost:8080/v3/api-docs` (the paths are opened through `public-endpoints`).
 
-## 6. Тесты
+## 6. Tests
 
 ```bash
 cd blog-demo
 mvn test
 ```
 
-| Класс | Что проверяет |
+| Class | What it checks |
 |---|---|
-| `BlogApplicationTests` | контекст поднимается |
-| `CategoryAdminsTest` | связь категории с администраторами, фильтр по `admins.username` |
-| `PostTest` | новый пост — черновик, автор проставлен аудитом |
-| `PostRsqlFilterTest` | RSQL-фильтры работают в БД, в том числе через связь с администраторами |
-| `BlogPolicyTest` | политики в памяти на постах (читатель, автор, админ) |
-| `BlogPolicyDatabaseTest` | политики в БД на списках: читатель, автор, админ категории |
-| `PostApiTest` | API: создание, отказ читателю, список, отказ автору на публикацию, `404` |
-| `CategoryAdminScenariosTest` | публикация админом своей категории, отказ чужой, повторная публикация |
-| `CreateBodyCheckTest` | тело при создании проверяется политикой: черновик создаётся, опубликованное тело — `403` |
-| `SearchByBodyTest` | RSQL из тела и политики пользователя выполняются в БД вместе |
-| `DraftsByQueryParamTest` | query-параметр `category` влияет на выборку и на доступ; без параметра — `403` |
-| `AuthorAndReaderScenariosTest` | редактирование только своего поста, скрытие черновика от читателя, пост без админов виден автору |
+| `BlogApplicationTests` | the context starts |
+| `CategoryAdminsTest` | the link between a category and its administrators; filter by `admins.username` |
+| `PostTest` | a new post is a draft; the author is set by auditing |
+| `PostRsqlFilterTest` | RSQL filters work in the database, including through the administrators relation |
+| `BlogPolicyTest` | policies in memory on posts (reader, author, admin) |
+| `BlogPolicyDatabaseTest` | policies in the database on lists: reader, author, category admin |
+| `PostApiTest` | API: creation, reader denied, list, author denied publishing, `404` |
+| `CategoryAdminScenariosTest` | an admin publishes their own category; a foreign one is denied; republishing is denied |
+| `CreateBodyCheckTest` | the body on creation is checked by the policy: a draft is created, a published body gets `403` |
+| `SearchByBodyTest` | the RSQL from the body and the user's policies run together in the database |
+| `DraftsByQueryParamTest` | the `category` query parameter affects both the selection and the access; without it — `403` |
+| `AuthorAndReaderScenariosTest` | editing only one's own post; a draft is hidden from the reader; a post without admins is visible to its author |
 
-Всего 33 теста. Каждый тест создаёт свои данные (уникальные коды категорий и имена), поэтому тесты не зависят от порядка.
+33 tests in total. Each test creates its own data (unique category codes and names), so the tests do not depend on order.
 
-## 7. Структура проекта
+## 7. Project structure
 
-| Путь | Содержимое |
+| Path | Contents |
 |---|---|
-| `domain/` | сущности `AppUser`, `Category`, `Post`, статус `PostStatus` |
-| `repository/` | репозитории; `PostRepository` наследует `JpaAbacRepository` |
-| `service/PostService` | создание черновика, редактирование, публикация из черновика |
-| `api/` | `PostController`, `PostSearchController` (поиск по телу), `DraftController` (черновики по параметру), `SignInController`, `ErrorHandler` |
-| `security/` | `JwtService`, `BearerTokenFilter`, `PostAbacInfoProvider` (поля поста: по `{id}` и из тела при создании) |
-| `configuration/` | `SecurityConfiguration` (цепочка), `JpaConfiguration` (`JpaAbacRepositoryImpl`), `DemoDataConfiguration` |
+| `domain/` | entities `AppUser`, `Category`, `Post`, the `PostStatus` enum |
+| `repository/` | repositories; `PostRepository` extends `JpaAbacRepository` |
+| `service/PostService` | creating a draft, editing, publishing from draft |
+| `api/` | `PostController`, `PostSearchController` (search by body), `DraftController` (drafts by parameter), `SignInController`, `ErrorHandler` |
+| `security/` | `JwtService`, `BearerTokenFilter`, `PostAbacInfoProvider` (post fields: by `{id}` and from the body on creation) |
+| `configuration/` | `SecurityConfiguration` (the chain), `JpaConfiguration` (`JpaAbacRepositoryImpl`), `DemoDataConfiguration` |
 | `src/main/resources/application.yaml` | `access-control`, `public-endpoints`, H2 |
-| `src/main/resources/policy.yaml` | политики блога |
-| `docker-compose.yaml`, `application-postgres.yaml` | PostgreSQL как опция |
-
+| `src/main/resources/policy.yaml` | the blog's policies |
+| `docker-compose.yaml`, `application-postgres.yaml` | PostgreSQL as an option |
